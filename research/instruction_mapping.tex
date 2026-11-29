@@ -1,0 +1,43 @@
+\begin{table}[H]
+\caption{RDNA2 instructions accepted by the translator and their representative Shader Model 6.6 DXIL lowerings. LLVM's encoding suffixes are omitted. Optimized DXIL depends on data flow and resource binding.}
+\label{tab:isa-map}
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.17}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.16\linewidth}>{\raggedright\arraybackslash}p{.39\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Class & AMD RDNA2 \texttt{gfx1030} & DirectX Shader Model 6.6 DXIL \\
+\midrule
+Basic FP32 &
+\code{v_add_f32}, \code{v_sub_f32}, \code{v_subrev_f32}, \code{v_mul_f32} &
+\code{fadd}, \code{fsub}, \code{fmul}. Reverse subtraction exchanges the inputs. \\
+FP32 min, max, multiply-add &
+\code{v_min_f32}, \code{v_max_f32}, \code{v_fma_f32}, \code{v_fmac_f32} &
+\code{dx.op} min/max and FMad lowering. The accumulating form reads the old destination. \\
+FP32 functions &
+\code{v_sqrt_f32}, \code{v_rsq_f32}, \code{v_rcp_f32}, \code{v_floor_f32}, \code{v_fract_f32} &
+Sqrt, Rsqrt, reciprocal, Round\_ni and Frc lowering. Torus DXIL uses \code{dx.op.unary.f32} opcode 24 for Sqrt. \\
+Integer and move &
+\code{v_mov_b32}, \code{v_add_nc_u32}, \code{v_sub_nc_u32}, \code{v_subrev_nc_u32}, \code{v_mul_lo_u32} &
+SSA value reuse for move. Arithmetic uses \code{add}, \code{sub} or \code{mul} on \code{i32}. \\
+Bitwise and shift &
+\code{v_and_b32}, \code{v_or_b32}, \code{v_xor_b32}, \code{v_lshlrev_b32}, \code{v_lshrrev_b32}, \code{v_ashrrev_i32} &
+\code{and}, \code{or}, \code{xor}, \code{shl}, \code{lshr}, \code{ashr}. Shift counts are masked to five bits. \\
+Conversion &
+\code{v_cvt_f32_u32}, \code{v_cvt_f32_i32}, \code{v_cvt_u32_f32}, \code{v_cvt_i32_f32} &
+\code{uitofp}, \code{sitofp}, \code{fptoui}, \code{fptosi}. Cast guards implement the prototype's saturation rules. \\
+Vector predicate &
+\code{v_cmp_*_f32}, \code{v_cmp_*_i32}, \code{v_cmp_*_u32}, \code{v_cndmask_b32} &
+\code{fcmp} or \code{icmp} followed by \code{select}. A consumed whole-wave mask uses \code{dx.op.waveActiveBallot}. \\
+Scalar and EXEC &
+\code{s_mov_b32}, \code{s_and_b32}, \code{s_or_b32}, \code{s_xor_b32}, \code{s_add_u32}, \code{s_sub_u32}, \code{s_cmp_*}, \code{s_and_saveexec_b32} &
+Integer SSA operations and comparisons represent scalar values, SCC and the 32-bit EXEC mask. \\
+Branch and exit &
+\code{s_branch}, \code{s_cbranch_*}, \code{s_endpgm} &
+\code{br} for control flow and \code{ret void} for exit. Manifest-specified exports are written before returning. \\
+Memory and wait &
+\code{s_load_dword}, \code{global_load_dword}, \code{global_store_dword}, \code{s_waitcnt} &
+Constant-buffer loads or typed texture/raw buffer operations. Waits add no instruction in the synchronous aperture model. \\
+\bottomrule
+\end{tabularx}
+\end{table}

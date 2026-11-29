@@ -1,0 +1,8 @@
+.tools/
+.venv/
+build/
+__pycache__/
+.pytest_cache/
+*.pyc
+benchmarks/environment.log
+benchmarks/windowed.log

@@ -1,0 +1,21 @@
+# Reproduction and experimental method
+
+## Binary contract
+
+LLVM MC assembles wave32 gfx1030, and LLVM objcopy extracts the .text section. The compiler invokes LLVM's AMDGPU C disassembler with the raw buffer and per-instruction PC. The semantic instruction records hold raw register operands, modifiers, immediates and branch targets. Branch targets must land on decoded instruction boundaries. The emitter reconstructs nested forward skips and counted back edges, or emits a bounded program-counter dispatcher for crossing intervals. Unsupported instruction forms raise an error with their byte PC.
+
+Each compute group contains 32 lanes. The group ID and wave lane index determine pixel coordinates and the initial EXEC mask excludes pixels outside the frame. Registers are uint32 bit patterns. Operations explicitly reinterpret values as float32 or int32. Scalar branches observe SCC, VCC or EXEC. Vector comparisons lower to a lane predicate when no instruction consumes the whole VCC mask, or to a wave ballot otherwise. The NumPy interpreter steps the wave PC and maintains its own state and arithmetic implementation.
+
+The manifest selects wave32 and an output aperture. The shader binds 16 DWORD constants at b0 and receives pixel coordinates in v0 and v1. A manifest may replace either initial value or initialize further VGPRs from literal bits or an existing scalar constant slot. Slots 0–3 are dimensions, maximum primary steps and flags. Slots 4–9 are time, tilt cosine, tilt sine and light direction. Arithmetic uses slots 10–11 for live operands. The runtime provides an RGBA8 texture at u0 and a 64-byte diagnostic buffer at u1. Aligned global dword accesses use a scalar base pair and a lane byte offset. Scalar loads are confined to the constant aperture. A program should initialize its outputs before reading them. Interlane memory races, device-coherent memory, data-share operations and arbitrary AMD resource descriptors are outside this ABI. Wait instructions are modeled as no-ops for the synchronous subset.
+
+## Scene and comparison
+
+The floor intersection is analytic. The shape is sphere traced until the first surface hit, the floor or distance limit, or the primary iteration budget. The torus SDF uses axial and radial components relative to a time-varying unit axis with major radius 1.0 and minor radius 0.35. Normal estimation uses forward finite differences. A secondary directional ray estimates shadow visibility. The reflected ray samples a procedural studio environment and the checkerboard floor. The shader applies a square-root gamma approximation and packs 8-bit RGB.
+
+A binary interpreter and an independently implemented NumPy scene renderer validate width 65, which exercises partial final waves. Headless D3D12 readbacks are compared to both CPU paths in small fixtures and to direct HLSL and NumPy at 640 × 360. Metrics use RGB in 8-bit code values. Exact matching requires every channel of a pixel to match. PSNR is undefined in the JSON representation when MSE is zero, and the perfect-match flag records that case. A maximum-relative-error denominator floor of one avoids dividing by zero. Single-setting ablations check reflection, shadow and animation changes.
+
+## Measurements
+
+Each headless trial warms 30 frames and measures 600 frames with fixed animation time zero and both visual flags enabled. Three trials alternate shader order per quality. D3D12 timestamps bracket the dispatch. Host time includes command submission, fence wait, and final copy commands. Image encoding and disk writes occur after the host timestamp. Interactive timing includes swap-chain present and is reported separately. NVIDIA telemetry is device-wide and therefore includes desktop and other clients. It is sampled only within the measured interval. Very short trials may have sparse telemetry.
+
+To repeat the experiment run `./benchmark.sh --qualities potato low medium high --frames 600 --warmup 30`. Compiler and DXC wall times from the latest build include their respective Python decoding and process startup costs. Printed register counts and DXIL sizes are static inspection proxies. They do not measure NVIDIA physical register allocation, branch divergence, or memory-transaction throughput.

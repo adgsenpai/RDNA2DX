@@ -1,0 +1,16 @@
+\subsection{Performance benchmarks}
+The torus input contains 429 instructions in 2108 bytes. Generated DXIL occupies 7216 bytes and the direct baseline uses 6496. Decode and HLSL emission took 4.20 ms in the recorded build, followed by 26.24 ms of DXC time.
+\begin{table}[H]\centering
+\begin{tabular}{lrrrr}\toprule
+Preset & Trans. (ms) & Direct (ms) & Overhead & Headless FPS \\ \midrule
+Potato & 0.0179 & 0.0089 & 100.5\% & 13215 \\
+Low & 0.0822 & 0.0244 & 236.7\% & 7039 \\
+Medium & 0.4110 & 0.0857 & 379.5\% & 1858 \\
+High & 1.4085 & 0.2596 & 442.6\% & 650 \\
+\bottomrule\end{tabular}
+\caption{Means from three paired headless trials per preset, each with 30 warmup frames and 600 measured frames. Overhead is the relative increase in mean GPU dispatch time. FPS is for the translated path.}\end{table}
+GPU timestamps bracket dispatch, and host frame time includes fence wait. A separate 150-frame windowed check at Low averaged 45.6 FPS with present enabled and a longest frame of 759.0 ms. Device-wide NVIDIA telemetry was sparse in short trials.
+
+At Low, 99.8702\% of pixels matched the baseline exactly. RMSE was 0.1947 code levels, PSNR was 62.34 dB and maximum channel error was 55. The number of pixels differing by more than one level was 4.
+\begin{figure}[H]\centering\includegraphics[width=.65\linewidth]{gpu-time.pdf}
+\caption{Mean dispatch time from D3D12 timestamps at the four presets.}\end{figure}

@@ -1,0 +1,151 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,booktabs,graphicx,float,tabularx,listings,multicol}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue]{hyperref}
+\graphicspath{{../artifacts/screenshots/}{../benchmarks/}}
+\title{Static Binary Recompilation of AMD RDNA2 GPU Instructions into DirectX 12 DXIL for Cross-Architecture Execution on NVIDIA Linux Systems}
+\author{Ashlin Darius Govindasamy\\[2pt]
+\small BSc Computer Science and Mathematics, BCom Economics,\\[-1pt]
+\small Honors Mathematics Student}
+\date{29 November 2026}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\lstset{basicstyle=\small\ttfamily,columns=fullflexible,keepspaces=true,aboveskip=4pt,belowskip=4pt}
+\hypersetup{pdfauthor={Ashlin Darius Govindasamy},pdftitle={Static Binary Recompilation of AMD RDNA2 GPU Instructions into DirectX 12 DXIL}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Binary portability across GPU architectures requires preserving control, register and memory semantics. We present RDNA2DX, a static recompiler from raw AMD RDNA2 \texttt{gfx1030} wave32 instructions to DirectX Intermediate Language (DXIL) via generated HLSL. We execute the resulting compute shaders on an NVIDIA GeForce RTX 5060 Laptop GPU under Wine and VKD3D-Proton. The prototype recompiles a 429-instruction kernel that sphere traces an animated reflective torus. At 640 by 360, 99.87\% of its output pixels matched the direct HLSL baseline exactly. Mean GPU dispatch time was 0.0822~ms for translated code and 0.0244~ms for the baseline. These results establish end-to-end execution for the tested instruction subset and resource contract.
+\end{abstract}
+
+\noindent\textbf{Keywords.} GPU binary translation, RDNA2, DXIL, Direct3D 12, wave32, sphere tracing.
+
+\section{Introduction}
+A GPU shader binary encodes assumptions about the source GPU's registers, control flow and memory, which the destination API needs to reproduce. We test three questions. Can raw gfx1030 bytes be translated into a shader that executes through Direct3D 12 on an NVIDIA Linux host? How closely do arithmetic and rendered pixels agree with independent reference paths? How much dispatch time does the translated kernel add relative to a direct HLSL implementation? The deliverables pair the binary decoder and translator with a runnable demonstration and reproducible measurements.
+
+\section{Related work}
+The AMD reference and LLVM AMDGPU documentation define the input boundary \cite{amd,llvm}. Mesa's ACO lowers NIR to GPU-specific machine code \cite{mesa}. The shadPS4 recompiler demonstrates a path from decoded console shaders through an intermediate representation to SPIR-V \cite{shad}. HetGPU proposes portability through a device-independent intermediate representation and runtime translation \cite{het}. Ocelot explores dynamic PTX retargeting, including multicore x86 \cite{ocelot}. Their source representations and evaluation goals differ from this study. We make no claim of research priority.
+
+\clearpage
+\section{Architecture and translation method}
+\subsection{RDNA2 and DXIL}
+Scalar state is shared across a wave. Vector registers store one 32-bit value per lane. EXEC selects participating lanes, VCC stores vector predicate bits, and SCC holds a scalar condition. We target wave32 and retain byte-addressed program counters. DXIL represents a shader using LLVM-derived operations and resource metadata \cite{dxil}. DXC compiles the emitted HLSL to a Shader Model 6.6 container. VKD3D-Proton implements the Direct3D 12 workload over Vulkan \cite{vkd3d}.
+
+\subsection{Translation model and intermediate representation}
+Let the wave state be $(P,S,V,E,C,Q,M)$, where $P$ is the byte PC, $S$ and $V$ are scalar and vector registers, $E$ is EXEC, $C$ is VCC, $Q$ is SCC and $M$ is memory. For example, a vector floating add updates the destination at lane $\ell$ when $E_\ell=1$, by decoding the input words as binary32 and encoding the resulting sum as bits. A scalar conditional branch replaces $P+4$ with $P+4+4d$ when its condition holds, where $d$ is the signed encoded displacement. Untaken branches advance normally.
+
+LLVM MC produces the ELF, and the experiment extracts its executable text. The recompiler reads bytes through LLVM's AMDGPU disassembler. It validates opcode forms, register operands and branch boundaries. Instruction objects retain byte PCs, operands, resolved targets and modifiers. Basic blocks delimit fall-through and branch edges. Generated HLSL uses structured regions for nested skips and loops, falling back to a bounded dispatch loop for non-nested graphs. One HLSL wave maps to one source wave. The emitter uses wave ballots when the source consumes all bits of VCC. The per-lane predicate form avoids a wave operation when a selection only reads its own bit.
+
+A manifest supplies initial register bits, constant bindings, and a framebuffer or raw buffer aperture. The runtime allocates both resources, binds root constants and uses a compute pipeline, command list, UAV barriers, timestamp queries and readback. A DXGI swap chain presents the same texture in windowed mode.
+
+
+\subsection{Disassembly from the arithmetic fixture}
+Figure~\ref{fig:arith-disasm} pairs the input machine words with an excerpt from the compiled DXIL. The manifest binds the two inputs to constant-buffer words through \code{s10} and \code{s11}. In DXIL, \texttt{\%20} and \texttt{\%19} are their floating-point interpretations. The result \texttt{\%21} feeds the multiply and is also exported, along with \texttt{\%22}, through \code{dx.op.rawBufferStore.i32}. The GPU returned 8 and 24 for input values 5 and 3.
+
+\begin{figure}[H]
+\noindent
+\begin{minipage}[t]{.54\linewidth}
+\textbf{RDNA2 input, LLVM disassembly}
+\begin{lstlisting}
+PC    Word      Instruction
+0000  06000501  v_add_f32_e32 v0, v1, v2
+0004  10060500  v_mul_f32_e32 v3, v0, v2
+0008  BF810000  s_endpgm
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{.42\linewidth}
+\textbf{DirectX output, DXC disassembly}
+\begin{lstlisting}
+%19 = bitcast i32 %18 to float
+%20 = bitcast i32 %17 to float
+%21 = fadd float %20, %19
+%22 = fmul float %19, %21
+%23 = bitcast float %22 to i32
+...
+ret void
+\end{lstlisting}
+\end{minipage}
+\caption{Arithmetic fixture. PC and words are hexadecimal. The DXIL excerpt omits resource setup, output stores and intervening branches.}
+\label{fig:arith-disasm}
+\end{figure}
+
+\clearpage
+\subsection{Implemented instruction coverage}
+Table~\ref{tab:isa-map} groups the 79 normalized opcodes in the compiler's allowlist. Wildcards denote families with explicitly enumerated forms. DXIL is the Direct3D 12 shader intermediate representation. The Vulkan driver subsequently produces NVIDIA machine code, so a listed lowering does not imply a one-to-one native instruction mapping.
+\input{instruction_mapping.tex}
+The torus provides a second example. LLVM disassembles word \code{7E74673A} at byte PC \code{0x03C4} as \code{v_sqrt_f32_e32 v58, v58}. The optimized torus DXIL contains Sqrt calls such as \texttt{\%465 = call float @dx.op.unary.f32(i32 24, float \%464)}. The framebuffer write becomes \code{dx.op.textureStore.f32} for the texture aperture.
+
+\clearpage
+\section{Experimental method}
+\subsection{Procedural ray tracing}
+
+Let $a$ be the unit symmetry axis, $h=p\cdot a$ and $\rho=\sqrt{\max(0,p\cdot p-h^2)}$. The torus distance is
+\[
+D(p)=\sqrt{(\rho-1)^2+h^2}-0.35 .
+\]
+The camera samples perspective rays. Following Hart \cite{hart}, a ray at $t$ advances by $D(o+td)$ while the estimated surface distance remains above the hit threshold and the step budget remains. The shader intersects the floor analytically and estimates shape normals with forward differences. A directional visibility ray attenuates diffuse and specular lighting. The reflection $d-2(d\cdot n)n$ samples the procedural floor and studio lights. Square-root gamma conversion precedes RGBA8 storage.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.82\linewidth]{torus.png}
+\caption{Framebuffer readback at 640 by 360. The executing shader came from the raw gfx1030 torus binary.}
+\end{figure}
+
+\subsection{Experimental environment}
+The host was Ubuntu 26.04.1 x86-64 with an Intel Core i7-13620H, a GeForce RTX 5060 Laptop GPU with 8151 MiB reported memory, NVIDIA 615.71.09 and Vulkan 1.4.351. Tools were LLVM 21.1.8, DXC release v1.8.2505.1, Steam Proton Experimental 11.0-20261112 and VKD3D-Proton 3.2.0. The system was connected to AC power.
+
+\subsection{Validation and benchmark protocol}
+The Direct3D 12 smoke test checks a known GPU readback before exercising translated code. Arithmetic tests bind six input pairs covering zero, negative values, small and large finite values and decimal rounding. Image validation compares GPU output with the independent ISA interpreter and NumPy scene model at 65 by 36, including a partial final wave in each row. A separate Low comparison uses the direct HLSL GPU baseline at 640 by 360. We count an exact match only when all three RGB channels agree. RMSE uses 8-bit RGB code values and PSNR uses a peak value of 255. We measured three paired, alternating headless trials per preset, each with 30 warmup frames and 600 measured frames at fixed animation time.
+\clearpage
+\section{Results}
+\subsection{Arithmetic and rendering validation}
+All six GPU arithmetic cases matched the ISA interpreter. Table~\ref{tab:validation} compares the translated GPU readbacks with the interpreter for the three image kernels. An isolated reconstruction using only the torus machine bytes and ABI manifest reproduced the original DXIL byte for byte.
+
+\begin{table}[H]
+\centering
+\caption{Translated GPU readback versus the ISA interpreter at 65 by 36. Maximum error is in 8-bit RGB code values.}
+\label{tab:validation}
+\begin{tabular}{lrr}
+\toprule
+Kernel & Exact pixel match & Max. channel error \\
+\midrule
+Gradient & 100.0000\% & 0 \\
+Sphere & 99.9145\% & 1 \\
+Torus & 99.7436\% & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\input{measurements.tex}
+
+\section{Discussion and limitations}
+The translated shader uses wave-wide loop counters and freezes finished lanes with predicates. The direct HLSL baseline allows each lane to leave a loop early. The measured dispatch ratio combines differences in shader work, arithmetic and optimization. It does not isolate the effect of any one lowering.
+
+This is a restricted wave32 implementation. The input ABI has one global aperture, bounded constant loads, and explicit register initialization. Wave64, arbitrary pointers, atomics, workgroup barriers, and general graphics-stage recompilation remain open. Approximate floating-point operations, subnormal handling, numerical contraction and NaN rules may vary across lowerings. The interpreter and target were compared on a finite test suite. Cross-vendor numerical equivalence needs physical AMD validation. The experiment does not quantify NVIDIA physical register allocation or branch divergence. Future work should use hardware counters and extend the memory model before broader shader coverage.
+
+\section{Conclusion}
+The experiment demonstrates source-independent recompilation of real RDNA2 bytes into executable DXIL and reproduces a complete ray-traced torus scene through the Direct3D 12 path on NVIDIA Linux. Its benchmark quantifies the dispatch cost of the chosen lowering and its correctness comparisons localize the remaining image differences.
+
+\section*{Artifact availability}
+The project includes LLVM disassembly, raw machine binaries, generated HLSL, DXIL containers, the runtime, benchmark CSV files and validation JSON. The arithmetic columns in Figure~\ref{fig:arith-disasm} can be reproduced with \code{llvm-objdump -d} on the arithmetic object and \code{dxc -dumpbin} on its DXIL container.
+
+\section*{References}
+{\small
+\makeatletter
+\renewcommand{\section}{\@ifstar\@gobble\@gobble}
+\makeatother
+\begin{multicols}{2}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{amd} AMD. \href{https://docs.amd.com/v/u/en-US/rdna2-shader-instruction-set-architecture}{RDNA 2 Instruction Set Architecture Reference Guide}, 70648, 2020.
+\bibitem{llvm} LLVM Project. \href{https://llvm.org/docs/AMDGPUUsage.html}{User Guide for AMDGPU Backend}. See also the \href{https://releases.llvm.org/18.1.6/docs/AMDGPU/AMDGPUAsmGFX1030.html}{gfx1030 instruction reference}.
+\bibitem{dxil} Microsoft. \href{https://github.com/microsoft/DirectXShaderCompiler/blob/main/docs/DXIL.rst}{DirectX Intermediate Language Specification}.
+\bibitem{vkd3d} VKD3D-Proton contributors. \href{https://github.com/HansKristian-Work/vkd3d-proton}{VKD3D-Proton}.
+\bibitem{mesa} Mesa contributors. \href{https://docs.mesa3d.org/drivers/radv.html}{RADV driver documentation}.
+\bibitem{shad} shadPS4 contributors. \href{https://github.com/shadps4-emu/shadPS4/tree/main/src/shader_recompiler}{Shader recompiler implementation}.
+\bibitem{het} Y. Yang, Y. Zheng, T. Yu and A. Quinn. \href{https://arxiv.org/abs/2506.15993}{HetGPU: The pursuit of making binary compatibility towards GPUs}. arXiv:2506.15993, 2025.
+\bibitem{ocelot} G. Diamos. \href{https://repository.gatech.edu/bitstreams/009e5d4d-6daf-4968-8a1b-a753f2668198/download}{The Design and Implementation of Ocelot's Dynamic Binary Translator from PTX to Multi-Core x86}. Georgia Tech, 2009.
+\bibitem{hart} J. C. Hart. \href{https://doi.org/10.1007/s003710050084}{Sphere tracing: A geometric method for the antialiased ray tracing of implicit surfaces}. The Visual Computer 12, 527--545, 1996.
+\end{thebibliography}
+\end{multicols}
+}
+\end{document}

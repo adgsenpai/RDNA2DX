@@ -1,0 +1,16 @@
+{
+  "demo": "gradient",
+  "rdna2_bytes": 72,
+  "decoded_instructions": 13,
+  "unsupported": 0,
+  "supported_percent": 100.0,
+  "hlsl_bytes": 2382,
+  "dxil_bytes": 3852,
+  "translation_ms": 0.38254799983405974,
+  "dxc_ms": 7.82064699978946,
+  "rdna2_sha256": "6e5f625e49c4a5e1ac817cde07830ea2df928351e7e1f0f1fab9a9c44c77d49e",
+  "dxil_sha256": "9431c2d857cfe83d65627fed416cec81705b14663dd78c2d9f7ac70b8aeff05a",
+  "manifest_sha256": "911826f098e6d7532d9985730a3fd94863f5479965d8444927a5752900c5c012",
+  "printed_single_vgprs": 6,
+  "printed_single_sgprs": 1
+}

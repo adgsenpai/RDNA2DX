@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use RDNA2DX in research, please cite this release and its accompanying paper."
+title: "RDNA2DX"
+type: software
+authors:
+  - family-names: Govindasamy
+    given-names: Ashlin Darius
+version: 0.1.0
+date-released: 2026-11-29
+repository-code: "https://github.com/adgsenpai/RDNA2DX"
+preferred-citation:
+  type: report
+  title: "Static Binary Recompilation of AMD RDNA2 GPU Instructions into DirectX 12 DXIL for Cross-Architecture Execution on NVIDIA Linux Systems"
+  authors:
+    - family-names: Govindasamy
+      given-names: Ashlin Darius
+  year: 2026

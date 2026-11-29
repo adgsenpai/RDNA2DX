@@ -1,0 +1,19 @@
+{
+  "demo": "torus",
+  "rdna2_bytes": 2108,
+  "decoded_instructions": 429,
+  "unsupported": 0,
+  "supported_percent": 100.0,
+  "hlsl_bytes": 43591,
+  "dxil_bytes": 7216,
+  "translation_ms": 4.200844000479265,
+  "dxc_ms": 26.24002599986852,
+  "rdna2_sha256": "fca3d311e02965a26f5c19c7867dc389b7cb846a677751a951f92bcb18627e3f",
+  "dxil_sha256": "b7d241a34fce50acb756570afd1b3a79759a730857a147a6de5d284899fa5350",
+  "manifest_sha256": "911826f098e6d7532d9985730a3fd94863f5479965d8444927a5752900c5c012",
+  "printed_single_vgprs": 53,
+  "printed_single_sgprs": 10,
+  "reference_dxc_ms": 14.992548000009265,
+  "reference_dxil_bytes": 6496,
+  "reference_dxil_sha256": "26e953fe49adc41e98cb46808081eeab7160142f72765cee948203c85289359d"
+}

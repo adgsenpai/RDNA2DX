@@ -1,0 +1,6 @@
+{
+  "wave_size": 32,
+  "output": "raw",
+  "initial_vgprs": {"v1": "s10", "v2": "s11"},
+  "exports": ["v0", "v3"]
+}

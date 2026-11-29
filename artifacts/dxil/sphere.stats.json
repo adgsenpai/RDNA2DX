@@ -1,0 +1,16 @@
+{
+  "demo": "sphere",
+  "rdna2_bytes": 1796,
+  "decoded_instructions": 357,
+  "unsupported": 0,
+  "supported_percent": 100.0,
+  "hlsl_bytes": 36552,
+  "dxil_bytes": 6800,
+  "translation_ms": 3.6228529997970327,
+  "dxc_ms": 26.134094000553887,
+  "rdna2_sha256": "56c30743820d55a5967830f5dc60cb6d7deca3552339618731d683adc9862c4b",
+  "dxil_sha256": "aede004170b26c0b6ce5601245d93e3dbbb7bf5f2103960663b9f8e2c93c4fb4",
+  "manifest_sha256": "911826f098e6d7532d9985730a3fd94863f5479965d8444927a5752900c5c012",
+  "printed_single_vgprs": 52,
+  "printed_single_sgprs": 10
+}

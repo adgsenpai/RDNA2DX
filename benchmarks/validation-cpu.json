@@ -1,0 +1,41 @@
+{
+  "gradient": {
+    "interpreter_vs_numpy": {
+      "mse": 0.0,
+      "rmse": 0.0,
+      "max_error": 0,
+      "psnr_db": null,
+      "perfect": true,
+      "matching_pixels_pct": 100.0,
+      "within_1_rgb_pct": 100.0,
+      "mean_abs_error": 0.0,
+      "max_relative_error": 0.0
+    }
+  },
+  "sphere": {
+    "interpreter_vs_numpy": {
+      "mse": 0.00014245014245014244,
+      "rmse": 0.011935247900657215,
+      "max_error": 1,
+      "psnr_db": 86.59417472997715,
+      "perfect": false,
+      "matching_pixels_pct": 99.95726495726495,
+      "within_1_rgb_pct": 100.0,
+      "mean_abs_error": 0.00014245014245014244,
+      "max_relative_error": 0.006993006993006993
+    }
+  },
+  "torus": {
+    "interpreter_vs_numpy": {
+      "mse": 0.00042735042735042735,
+      "rmse": 0.020672455764868074,
+      "max_error": 1,
+      "psnr_db": 81.82296218278053,
+      "perfect": false,
+      "matching_pixels_pct": 99.87179487179488,
+      "within_1_rgb_pct": 100.0,
+      "mean_abs_error": 0.00042735042735042735,
+      "max_relative_error": 0.009433962264150943
+    }
+  }
+}

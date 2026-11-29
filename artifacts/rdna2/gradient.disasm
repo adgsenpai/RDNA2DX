@@ -1,0 +1,19 @@
+
+artifacts/rdna2/gradient.o:	file format elf64-amdgpu
+
+Disassembly of section .text:
+
+0000000000000000 <.text>:
+	v_mul_lo_u32 v2, s0, v1                                    // 000000000000: D5690002 00020200
+	v_add_nc_u32_e32 v2, v0, v2                                // 000000000008: 4A040500
+	v_lshlrev_b32_e32 v2, 2, v2                                // 00000000000C: 34040482
+	v_and_b32_e32 v3, 0xff, v0                                 // 000000000010: 360600FF 000000FF
+	v_and_b32_e32 v4, 0xff, v1                                 // 000000000018: 360802FF 000000FF
+	v_xor_b32_e32 v5, v3, v4                                   // 000000000020: 3A0A0903
+	v_lshlrev_b32_e32 v4, 8, v4                                // 000000000024: 34080888
+	v_lshlrev_b32_e32 v5, 16, v5                               // 000000000028: 340A0A90
+	v_or_b32_e32 v3, v3, v4                                    // 00000000002C: 38060903
+	v_or_b32_e32 v3, v3, v5                                    // 000000000030: 38060B03
+	v_or_b32_e32 v3, 0xff000000, v3                            // 000000000034: 380606FF FF000000
+	global_store_dword v2, v3, s[16:17]                        // 00000000003C: DC708000 00100302
+	s_endpgm                                                   // 000000000044: BF810000
